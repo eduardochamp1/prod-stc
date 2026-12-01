@@ -13452,7 +13452,7 @@ ${acumuladoHTML}
       <button class="btn-refresh" id="btn-warm" onclick="acordarWpa()"
         title="Força um login no WPA — útil quando o Azure App Service hiberna e clicar em OS retorna 502">⚡ Acordar WPA</button>
       <button class="btn-refresh" id="btn-coleta-agora" onclick="coletarAgora()" style="display:none"
-        title="Busca os dados na EDP agora, fora das janelas de 08h, 12h e 17h. No máximo 1 vez a cada 30 min (P0-12).">⇩ Buscar da EDP agora</button>
+        title="Busca os dados na EDP agora, fora das janelas de coleta (WPA_JANELAS_H). No máximo 1 vez a cada 30 min (P0-12).">⇩ Buscar da EDP agora</button>
       <button class="btn-refresh" id="fab-btn-atualizar" onclick="fabRecarregar()">↻ Atualizar</button>
     </div>
     <!-- type="button" explícito: o balão é irmão dos .tab-panel e um dia pode

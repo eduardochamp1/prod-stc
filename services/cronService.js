@@ -1619,7 +1619,20 @@ async function runDailyDriftSweep() {
 // "em horários específicos do dia iremos fazer as consultas que irão atualizar
 // nosso sistema". A EDP só é chamada nas janelas abaixo, no fechamento das 05h
 // e no botão "Atualizar agora" do admin. O painel só lê o banco.
-const JANELAS_COLETA_H = [8, 12, 17];
+// 01/12/2026: horários configuráveis por WPA_JANELAS_H="8,10,12,15,17" (horas BRT,
+// inteiros 0-23, até 24 valores). Sem a variável (ou inválida) vale o padrão de
+// 28/10 (8,12,17). Vale para a VM e para o coletor do PC: ambos leem este módulo.
+const JANELAS_PADRAO_H = [8, 12, 17];
+function lerJanelasH(bruto) {
+  if (bruto == null || String(bruto).trim() === '') return JANELAS_PADRAO_H.slice();
+  const hs = String(bruto).split(',').map(s => s.trim());
+  if (!hs.every(s => /^\d{1,2}$/.test(s) && +s <= 23)) {
+    try { log.warn('janelas_env_invalida', { valor: bruto, usando: JANELAS_PADRAO_H }); } catch (_) {}
+    return JANELAS_PADRAO_H.slice();
+  }
+  return [...new Set(hs.map(Number))].sort((a, b) => a - b);
+}
+const JANELAS_COLETA_H = lerJanelasH(process.env.WPA_JANELAS_H);
 const FECHAMENTO_H     = 5;
 const ATUALIZACAO_MANUAL_MS = 30 * 60_000;   // botão do admin: 1 a cada 30 min
 const FECHAMENTO_SETTING = 'fechamento_ok';   // { date: D-1 fechado, ts }
@@ -2240,7 +2253,7 @@ module.exports = {
   runSnapshot, runConsolidate, runTokenRefresh,
   // P0-12: coleta em janelas fixas + fechamento + botão do admin.
   runJanela, runFechamento, runBackfillDia, proximaJanela, reservarAtualizacaoManual,
-  JANELAS_COLETA_H, FECHAMENTO_H, ATUALIZACAO_MANUAL_MS,
+  JANELAS_COLETA_H, lerJanelasH, FECHAMENTO_H, ATUALIZACAO_MANUAL_MS,
   modoColeta, FECHAMENTO_SETTING,   // P0-13: coletor fora da VM
   // P0-14: recuperação automática de dias sem fechamento.
   runRecuperarDias, diasPendentes, diaFechavel, DIAS_FECHADOS_SETTING,

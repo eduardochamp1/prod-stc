@@ -238,3 +238,18 @@ describe('fechamento', () => {
   });
 });
 
+
+// ── horários configuráveis (01/12/2026) ──────────────────────────────────────
+describe('lerJanelasH (WPA_JANELAS_H)', () => {
+  const { lerJanelasH } = require('../services/cronService');
+  test('sem variável: padrão 8,12,17', () => {
+    assert.deepEqual(lerJanelasH(undefined), [8, 12, 17]);
+    assert.deepEqual(lerJanelasH(''), [8, 12, 17]);
+  });
+  test('lista válida: ordena e tira duplicados', () => {
+    assert.deepEqual(lerJanelasH('17, 8,10,12,15,8'), [8, 10, 12, 15, 17]);
+  });
+  test('valor inválido cai no padrão (nunca pára a coleta)', () => {
+    for (const v of ['abc', '8,25', '8,,12', '-1', '8.5']) assert.deepEqual(lerJanelasH(v), [8, 12, 17], v);
+  });
+});
