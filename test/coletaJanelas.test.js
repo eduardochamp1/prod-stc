@@ -99,7 +99,7 @@ describe('startCron', () => {
   });
 
   test('fonte: consolidação e drift-sweep não chamam a EDP (só banco)', () => {
-    const SRC = fs.readFileSync(path.join(__dirname, '..', 'services', 'cronService.js'), 'utf8');
+    const SRC = fs.readFileSync(path.join(__dirname, '..', 'services', 'cronService.js'), 'utf8').replace(/\r\n/g, '\n'); // 01/12/2026: checkout CRLF no Windows
     const corpo = (nome) => SRC.slice(SRC.indexOf(`async function ${nome}(`), SRC.indexOf('\n}\n', SRC.indexOf(`async function ${nome}(`)));
     for (const nome of ['runConsolidate', 'runDailyDriftSweep']) {
       assert.doesNotMatch(corpo(nome), /wpaService|getTeams|wpaFetch/, nome);
@@ -206,7 +206,7 @@ describe('reconsolidação de vários dias', () => {
   });
 
   test('fonte: nenhum loop de consolidateDay em ordem decrescente', () => {
-    const SRC = fs.readFileSync(path.join(__dirname, '..', 'services', 'cronService.js'), 'utf8');
+    const SRC = fs.readFileSync(path.join(__dirname, '..', 'services', 'cronService.js'), 'utf8').replace(/\r\n/g, '\n'); // 01/12/2026: checkout CRLF no Windows
     assert.doesNotMatch(SRC, /sort\(\)\.reverse\(\)\)\s*\{\s*try\s*\{\s*await consolidateDay/);
     assert.equal((SRC.match(/_ordemDeConsolidacao\(datasParaConsolidar\)/g) || []).length, 2);
   });

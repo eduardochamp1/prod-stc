@@ -4,7 +4,7 @@
 #
 # 09/11/2026 (P0-14). O que este script faz:
 #   1. cria a chave SSH ~/.ssh/relay_wpa (sem senha), se ainda nao existir;
-#   2. cadastra a chave na VM COM RESTRICAO: ela so abre a porta 3128 em
+#   2. cadastra a chave na VM COM RESTRICAO: ela so abre a porta 18128 em
 #      localhost e nao executa comando nenhum (manual, secao 9.7.2). Pede a
 #      senha da VM uma unica vez;
 #   3. cria um atalho na pasta Inicializar do seu usuario para o relay_auto.ps1;
@@ -21,13 +21,19 @@ $ErrorActionPreference = 'Continue'
 $pasta  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $auto   = Join-Path $pasta 'relay_auto.ps1'
 $proxy  = Join-Path $pasta 'proxy_edp.ps1'
+$hosts  = Join-Path $pasta 'relay_hosts.txt'
 $chave  = Join-Path $HOME '.ssh\relay_wpa'
 $vm     = 'usr_jose@172.25.3.154'
+$porta  = 18128
 $atalho = Join-Path ([Environment]::GetFolderPath('Startup')) 'Relay WPA.lnk'
 
 function PararRelay {
     Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
         Where-Object { $_.CommandLine -like '*relay_auto.ps1*' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    # 01/12/2026: tambem o proxy, senao o da porta antiga (3128) fica escutando ate o proximo logon.
+    Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -like '*proxy_edp.ps1*' } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Get-CimInstance Win32_Process -Filter "Name='ssh.exe'" -ErrorAction SilentlyContinue |
         Where-Object { $_.CommandLine -like '*relay_wpa*' } |
@@ -42,9 +48,9 @@ if ($Remover) {
     exit 0
 }
 
-foreach ($f in @($auto, $proxy)) {
+foreach ($f in @($auto, $proxy, $hosts)) {
     if (-not (Test-Path $f)) {
-        Write-Host "Nao encontrei $f. Os arquivos relay_auto.ps1 e proxy_edp.ps1 precisam estar nesta pasta." -ForegroundColor Red
+        Write-Host "Nao encontrei $f. Os arquivos relay_auto.ps1, proxy_edp.ps1 e relay_hosts.txt precisam estar nesta pasta." -ForegroundColor Red
         exit 1
     }
 }
@@ -69,15 +75,19 @@ Write-Host "Cadastrando a chave na VM. Se pedir senha, e a da VM (nao aparece en
 Write-Host "Se der erro de conexao, confira a VPN e rode de novo." -ForegroundColor DarkGray
 $pub = (Get-Content ($chave + '.pub') -Raw).Trim()
 $blob = $pub.Split(' ')[1]
-$linha = 'restrict,port-forwarding,permitlisten="localhost:3128",command="/bin/false" ' + $pub
+$linha = 'restrict,port-forwarding,permitlisten="localhost:' + $porta + '",command="/bin/false" ' + $pub
 $f = '~/.ssh/authorized_keys'
-$remoto = "umask 077; mkdir -p ~/.ssh; touch $f; grep -qF $blob $f || (tail -c1 $f | grep -q . && echo >> $f; tr -d \\r >> $f)"
+# 01/12/2026: a porta passou de 3128 para 18128. O permitlisten da linha ja cadastrada
+# ainda diz 3128 e o sshd recusaria o tunel novo, entao o script agora SUBSTITUI a
+# linha da chave (tira a antiga pelo blob, acrescenta a nova) em vez de pular quando
+# a chave ja existe. Rodar de novo e idempotente: sempre fica uma linha so.
+$remoto = "umask 077; mkdir -p ~/.ssh; touch $f; grep -vF $blob $f > $f.new; cat $f.new > $f; rm -f $f.new; (tail -c1 $f | grep -q . && echo >> $f); tr -d \\r >> $f"
 $linha | & ssh.exe -o ConnectTimeout=15 $vm $remoto
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Nao consegui cadastrar a chave na VM (codigo $LASTEXITCODE). Nada foi instalado. Confira a VPN/senha e rode de novo." -ForegroundColor Red
     exit 1
 }
-Write-Host "Chave cadastrada na VM (so abre a porta 3128, sem shell)." -ForegroundColor Green
+Write-Host "Chave cadastrada na VM (so abre a porta 18128, sem shell)." -ForegroundColor Green
 
 # 3. Atalho na pasta Inicializar do usuario (nao precisa de administrador).
 $ws = New-Object -ComObject WScript.Shell
@@ -107,5 +117,5 @@ Write-Host "Ultimas linhas do log ($pasta\relay.log):" -ForegroundColor DarkGray
 Get-Content (Join-Path $pasta 'relay.log') -Tail 5 -ErrorAction SilentlyContinue
 Write-Host ""
 Write-Host "IMPORTANTE: feche as janelas do relay manual (iniciar_relay), se estiverem abertas." -ForegroundColor Yellow
-Write-Host "Enquanto elas ocuparem a porta 3128 da VM, o automatico fica so tentando." -ForegroundColor Yellow
+Write-Host "Enquanto elas ocuparem a porta 18128 da VM, o automatico fica so tentando." -ForegroundColor Yellow
 Write-Host "Daqui em diante: ligar o PC e conectar a VPN. O tunel sobe sozinho." -ForegroundColor Cyan

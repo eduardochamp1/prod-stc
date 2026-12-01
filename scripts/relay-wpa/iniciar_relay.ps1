@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Continue'
 $pasta = Split-Path -Parent $MyInvocation.MyCommand.Path
 $proxy = Join-Path $pasta 'proxy_edp.ps1'
 $vm    = 'usr_jose@172.25.3.154'
-$porta = 3128
+$porta = 18128
 
 if (-not (Test-Path $proxy)) {
     Write-Host "Não encontrei $proxy. Coloque o proxy_edp.ps1 na mesma pasta deste script." -ForegroundColor Red

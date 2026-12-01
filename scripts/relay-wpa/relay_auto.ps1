@@ -20,7 +20,7 @@ $proxy = Join-Path $pasta 'proxy_edp.ps1'
 $logArq = Join-Path $pasta 'relay.log'
 $chave = Join-Path $HOME '.ssh\relay_wpa'
 $vm    = 'usr_jose@172.25.3.154'
-$porta = 3128
+$porta = 18128
 $esperaS = 30
 
 function Log($msg) {

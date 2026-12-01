@@ -1,0 +1,19 @@
+# relay_hosts.txt: hosts que a VM pode alcancar por este relay (uma linha por host).
+# O proxy recarrega este arquivo sozinho ao salvar; nao precisa reiniciar nada.
+# Quem decide o destino e este PC: a VM nao consegue liberar host nenhum.
+#
+# Formatos:
+#   host.exemplo.com         porta 443
+#   host.exemplo.com:8443    outra porta
+#   *.exemplo.com            qualquer subdominio de exemplo.com (nao o dominio puro)
+# "*" sozinho e recusado de proposito (relay aberto e decisao explicita).
+# Comentario comeca com #. Uma linha invalida e ignorada e aparece no log do proxy.
+#
+# Tudo que sai daqui usa o IP e a VPN deste computador: libere so o que o projeto precisa.
+
+# EDP / WPA (WPA_URL e WPA_API_URL)
+edp-wpa-po.azurewebsites.net
+edp-wpa-web-api.azurewebsites.net
+
+# Outros projetos da VM: acrescente abaixo, com o motivo e a data.
+# Exemplo:  registry.npmjs.org   # npm install na VM (01/12/2026)
